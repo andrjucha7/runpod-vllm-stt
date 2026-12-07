@@ -9,10 +9,6 @@ Two GPU images for running the LLM and speech-to-text parts of a Swiss German vo
 
 GitHub Actions build both and push them to GHCR (`.github/workflows/`).
 
-## Why it exists
-
-It is the self-hosted inference layer behind my Swiss German LiveKit voice agent, the predecessor of [Switela](https://github.com/andrjucha7/switela-showcase). The goal was a fully self-hosted STT → LLM → TTS pipeline, with commercially usable licenses and no per-usage fees, that answers in under 800 ms.
-
 ## Key decisions
 
 - **Convert the Swiss German Whisper model at build time.** [`Flurin17/whisper-large-v3-turbo-swiss-german`](https://huggingface.co/Flurin17/whisper-large-v3-turbo-swiss-german) ships transformers weights, but faster-whisper only loads CTranslate2. The first rollout failed on exactly this. A two-stage Dockerfile now converts the model in a CPU-only stage (the converter never runs the model, so no CUDA wheel) and bakes it into the runtime image: no download or conversion at boot.
@@ -21,14 +17,6 @@ It is the self-hosted inference layer behind my Swiss German LiveKit voice agent
 - **supervisord in both images.** A crashing server restarts inside the pod, and both log to stdout for RunPod's log view.
 - **Leave room on the GPU.** `VLLM_GPU_MEM_UTIL` is set by the pod; in my setup it was 0.70, not 0.90, so Whisper and the TTS could share one 48 GB GPU.
 - **Safe uploads.** The STT server never builds file paths from the client's file name.
-
-## What the measurements showed
-
-Measured on RunPod in August 2026, with the agent in [switela-showcase/example-agent](https://github.com/andrjucha7/switela-showcase):
-
-- **Put all three services in one datacenter.** LLM in Romania and STT in Iceland cost about 40–60 ms of round-trip time on every turn. One 48 GB L40S in the Netherlands (about 650 km from Zurich) runs all three.
-- **Warm turns: 549–772 ms** from the LLM to the first agent audio (STT and end-of-speech detection not included), with TTS on the GPU.
-- Details and tables: [switela-showcase/docs/latency.md](https://github.com/andrjucha7/switela-showcase/blob/main/docs/latency.md).
 
 ## Run it
 
