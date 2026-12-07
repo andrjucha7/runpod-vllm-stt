@@ -58,5 +58,3 @@ Health checks: `GET /health` (process up) and `GET /ready` (model loaded, else 5
 ## Stack
 
 vLLM, faster-whisper / CTranslate2, FastAPI, supervisord, Docker, GitHub Actions, GHCR, RunPod.
-
-TODO(Andrej): confirm the GHCR image names and tags in the README match what the workflows push, and whether the images are public on GHCR.
